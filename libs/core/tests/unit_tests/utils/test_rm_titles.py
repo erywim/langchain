@@ -221,6 +221,96 @@ output5 = {
 }
 
 
+schema6 = {
+    "type": "object",
+    "properties": {
+        "filters": {
+            "title": "Filters",
+            "type": "object",
+            "additionalProperties": True,
+            "default": {
+                "title": "Weekly digest",
+                "nested": {"title": "Nested title"},
+                "week": 12,
+            },
+        },
+        "pinned": {
+            "title": "Pinned",
+            "const": {"title": "Pinned version", "version": 2},
+        },
+        "default": {
+            "title": "Default",
+            "type": "object",
+            "default": {"title": "Archived"},
+            "properties": {
+                "name": {"title": "Name", "type": "string"},
+            },
+        },
+        "properties": {
+            "title": "Properties field",
+            "type": "object",
+            "default": {"title": "Nested data"},
+            "properties": {
+                "value": {"title": "Value", "type": "string"},
+            },
+        },
+    },
+    "patternProperties": {
+        "title": {
+            "title": "Pattern schema",
+            "type": "object",
+            "properties": {
+                "x": {"title": "X", "type": "integer"},
+            },
+        },
+        "^S_": {"title": "String pattern", "type": "string"},
+    },
+    "dependentRequired": {"title": ["name"]},
+}
+
+output6 = {
+    "type": "object",
+    "properties": {
+        "filters": {
+            "type": "object",
+            "additionalProperties": True,
+            "default": {
+                "title": "Weekly digest",
+                "nested": {"title": "Nested title"},
+                "week": 12,
+            },
+        },
+        "pinned": {
+            "const": {"title": "Pinned version", "version": 2},
+        },
+        "default": {
+            "type": "object",
+            "default": {"title": "Archived"},
+            "properties": {
+                "name": {"type": "string"},
+            },
+        },
+        "properties": {
+            "type": "object",
+            "default": {"title": "Nested data"},
+            "properties": {
+                "value": {"type": "string"},
+            },
+        },
+    },
+    "patternProperties": {
+        "title": {
+            "type": "object",
+            "properties": {
+                "x": {"type": "integer"},
+            },
+        },
+        "^S_": {"type": "string"},
+    },
+    "dependentRequired": {"title": ["name"]},
+}
+
+
 @pytest.mark.parametrize(
     ("schema", "output"),
     [
@@ -229,6 +319,7 @@ output5 = {
         (schema3, output3),
         (schema4, output4),
         (schema5, output5),
+        (schema6, output6),
     ],
 )
 def test_rm_titles(schema: dict[str, Any], output: dict[str, Any]) -> None:

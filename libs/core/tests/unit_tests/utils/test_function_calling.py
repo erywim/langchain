@@ -1478,6 +1478,24 @@ def test_convert_to_openai_tool_computer_passthrough() -> None:
     assert result == computer_tool
 
 
+def test_convert_to_openai_tool_keeps_titles_in_defaults() -> None:
+    """A default value is user data and keeps its own title keys."""
+
+    class Search(BaseModel):
+        """Search documents."""
+
+        query: str
+        filters: dict[str, Any] = Field(
+            default={"title": "Annual report", "year": 2024},
+            description="Metadata filter.",
+        )
+
+    parameters = convert_to_openai_tool(Search)["function"]["parameters"]
+    filters = parameters["properties"]["filters"]
+    assert filters["default"] == {"title": "Annual report", "year": 2024}
+    assert "title" not in filters
+
+
 def test_convert_to_openai_function_without_tools_module_imported(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

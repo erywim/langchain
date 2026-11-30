@@ -84,15 +84,33 @@ class ToolDescription(TypedDict):
     """The function description."""
 
 
-def _rm_titles(kv: dict[str, Any], prev_key: str = "") -> dict[str, Any]:
+_INSTANCE_DATA_KEYS = frozenset({"default", "const"})
+_NAME_KEYED_KEYS = frozenset(
+    {
+        "$defs",
+        "definitions",
+        "dependencies",
+        "dependentRequired",
+        "dependentSchemas",
+        "patternProperties",
+        "properties",
+    }
+)
+
+
+def _rm_titles(kv: dict[str, Any], *, keys_are_names: bool = False) -> dict[str, Any]:
     """Recursively removes `'title'` fields from a JSON schema dictionary.
 
-    Remove `'title'` fields from the input JSON schema dictionary,
-    except when a `'title'` appears within a property definition under `'properties'`.
+    Remove `'title'` fields from the input JSON schema dictionary, except where
+    `title` is a key in a name-keyed map (for example a property called `title`)
+    or appears inside a `default` or `const` value, which is instance data rather
+    than a schema.
 
     Args:
         kv: The input JSON schema as a dictionary.
-        prev_key: The key from the parent dictionary, used to identify context.
+        keys_are_names: Whether the keys in `kv` are names of entries in a
+            name-keyed map such as `properties` or `$defs`, rather than schema
+            keywords. Entry values may be subschemas or arrays of names.
 
     Returns:
         A new dictionary with appropriate `'title'` fields removed.
@@ -100,19 +118,19 @@ def _rm_titles(kv: dict[str, Any], prev_key: str = "") -> dict[str, Any]:
     new_kv = {}
 
     for k, v in kv.items():
-        if k == "title":
-            # If the value is a nested dict and part of a property under "properties",
-            # preserve the title but continue recursion
-            if isinstance(v, dict) and prev_key == "properties":
-                new_kv[k] = _rm_titles(v, k)
-            else:
-                # Otherwise, remove this "title" key
-                continue
+        if keys_are_names:
+            # The keys are names, not keywords. Recurse into schemas and copy
+            # other values, such as the name arrays in `dependentRequired`.
+            new_kv[k] = _rm_titles(v) if isinstance(v, dict) else v
+        elif k == "title":
+            continue
         elif isinstance(v, dict):
-            # Recurse into nested dictionaries
-            new_kv[k] = _rm_titles(v, k)
+            if k in _INSTANCE_DATA_KEYS:
+                # Instance data, not a schema.
+                new_kv[k] = v
+            else:
+                new_kv[k] = _rm_titles(v, keys_are_names=k in _NAME_KEYED_KEYS)
         else:
-            # Leave non-dict values untouched
             new_kv[k] = v
 
     return new_kv
