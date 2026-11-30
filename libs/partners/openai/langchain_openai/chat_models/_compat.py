@@ -182,7 +182,13 @@ def _convert_from_v1_to_chat_completions(message: AIMessage) -> AIMessage:
                         new_content.append(
                             {"type": "refusal", "refusal": block["refusal"]}
                         )
-                elif block_type in ("reasoning", "tool_call", "invalid_tool_call"):
+                elif block_type in (
+                    "reasoning",
+                    "tool_call",
+                    "invalid_tool_call",
+                    "tool_call_chunk",
+                    "server_tool_call_chunk",
+                ):
                     pass
                 else:
                     new_content.append(block)

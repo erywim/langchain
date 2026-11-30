@@ -3972,6 +3972,31 @@ def test_convert_from_v1_to_chat_completions(
     assert message_v1 != result
 
 
+def test_convert_from_v1_to_chat_completions_drops_tool_call_chunks() -> None:
+    chunk_blocks = [
+        {
+            "type": "tool_call_chunk",
+            "name": "read_file",
+            "args": "b.txt",
+            "id": "call_B",
+            "index": 0,
+        },
+        {
+            "type": "server_tool_call_chunk",
+            "name": "web_search",
+            "args": "{}",
+            "id": "srv_1",
+            "index": 0,
+        },
+    ]
+    message = AIMessage(content=[*chunk_blocks, {"type": "text", "text": "Done."}])
+
+    result = _convert_from_v1_to_chat_completions(message)
+
+    assert result.content == [{"type": "text", "text": "Done."}]
+    assert message.content == [*chunk_blocks, {"type": "text", "text": "Done."}]
+
+
 @pytest.mark.parametrize(
     ("message_v1", "expected"),
     [

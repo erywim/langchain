@@ -502,6 +502,42 @@ def test_content_blocks() -> None:
     ]
 
 
+def test_content_blocks_v1_finalizes_invalid_tool_call() -> None:
+    chunk = AIMessageChunk(
+        content=[
+            {
+                "type": "tool_call_chunk",
+                "name": "read_file",
+                "args": "b.txt",
+                "id": "call_B",
+                "index": 0,
+            }
+        ],
+        tool_call_chunks=[
+            {
+                "type": "tool_call_chunk",
+                "name": "read_file",
+                "args": "b.txt",
+                "id": "call_B",
+                "index": 0,
+            }
+        ],
+        response_metadata={"output_version": "v1"},
+    )
+    merged = chunk + AIMessageChunk(
+        content=[], chunk_position="last", response_metadata={"output_version": "v1"}
+    )
+    expected = {
+        "type": "invalid_tool_call",
+        "name": "read_file",
+        "args": "b.txt",
+        "id": "call_B",
+        "error": None,
+    }
+    assert merged.invalid_tool_calls == [expected]
+    assert merged.content == [expected]
+
+
 def test_content_blocks_v1_string_content_falls_through() -> None:
     """Test that content_blocks falls through to translator when content is a string.
 

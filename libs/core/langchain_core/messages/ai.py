@@ -576,24 +576,37 @@ class AIMessageChunk(AIMessage, BaseMessageChunk):
             and self.response_metadata.get("output_version") == "v1"
             and isinstance(self.content, list)
         ):
-            id_to_tc: dict[str, types.ToolCall] = {
-                cast("str", tc.get("id")): {
-                    "type": "tool_call",
+            id_to_block: dict[str, dict[str, Any]] = {
+                cast("str", tc["id"]): {
+                    "type": "invalid_tool_call",
                     "name": tc["name"],
                     "args": tc["args"],
-                    "id": tc.get("id"),
+                    "error": tc["error"],
+                    "id": tc["id"],
                 }
-                for tc in self.tool_calls
-                if "id" in tc
+                for tc in self.invalid_tool_calls
+                if tc.get("id")
             }
+            id_to_block.update(
+                {
+                    cast("str", tc["id"]): {
+                        "type": "tool_call",
+                        "name": tc["name"],
+                        "args": tc["args"],
+                        "id": tc["id"],
+                    }
+                    for tc in self.tool_calls
+                    if tc.get("id")
+                }
+            )
             for idx, block in enumerate(self.content):
                 if (
                     isinstance(block, dict)
                     and block.get("type") == "tool_call_chunk"
                     and (call_id := block.get("id"))
-                    and call_id in id_to_tc
+                    and call_id in id_to_block
                 ):
-                    self.content[idx] = cast("dict[str, Any]", id_to_tc[call_id])
+                    self.content[idx] = id_to_block[call_id]
                     if "extras" in block:
                         # mypy does not account for instance check for dict above
                         self.content[idx]["extras"] = block["extras"]  # type: ignore[index]
